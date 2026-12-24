@@ -8,8 +8,14 @@ from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field
 
 
+# 可选项定义 
 class SearchAPI(Enum):
-    """Enumeration of available search API providers."""
+    """Enumeration of available search API providers.
+    
+    Tavily：加入项目自己定义的 tavily_search 工具。
+    OpenAI / Anthropic：返回对应模型供应商的原生网页搜索配置，由模型供应商处理搜索。
+    None：不加入搜索工具。
+    """
     
     ANTHROPIC = "anthropic"
     OPENAI = "openai"

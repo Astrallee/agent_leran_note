@@ -59,6 +59,7 @@ async def tavily_search(
         Formatted string containing summarized search results
     """
     # Step 1: Execute search queries asynchronously
+    # 调用 Tavily 搜索一个或多个 query；多个 query 并发执行
     search_results = await tavily_search_async(
         queries,
         max_results=max_results,
@@ -68,6 +69,7 @@ async def tavily_search(
     )
     
     # Step 2: Deduplicate results by URL to avoid processing the same content multiple times
+    # 按 URL 去重搜索结果
     unique_results = {}
     for response in search_results:
         for result in response['results']:
@@ -76,6 +78,11 @@ async def tavily_search(
                 unique_results[url] = {**result, "query": response['query']}
     
     # Step 3: Set up the summarization model with configuration
+    """
+    如果结果带有网页原文，就截取配置的最大长度，交给摘要模型整理；
+    没有原文则使用 Tavily 自带的摘要内容。
+    """
+    
     configurable = Configuration.from_runnable_config(config)
     
     # Character limit to stay within model token limits (configurable)
@@ -93,10 +100,11 @@ async def tavily_search(
     )
     
     # Step 4: Create summarization tasks (skip empty content)
+    # 把标题、URL 和摘要格式化成工具返回文本
     async def noop():
         """No-op function for results without raw content."""
         return None
-    
+    # 摘要由 summarize_webpage 生成，结构包含 <summary> 和 <key_excerpts>。摘要提示词还要求保留关键事实、数据、引文和日期，见 summarize_webpage_prompt
     summarization_tasks = [
         noop() if not result.get("raw_content") 
         else summarize_webpage(
@@ -446,6 +454,23 @@ def wrap_mcp_authenticate_tool(tool: StructuredTool) -> StructuredTool:
     tool.coroutine = authentication_wrapper
     return tool
 
+# 会根据 MCP 配置连接服务器、筛选允许使用的工具；没有有效 MCP 配置时会返回空列表。
+"""
+读取 MCP 配置（URL、允许的工具名、是否需要认证）
+    ↓
+需要认证时获取令牌
+    ↓
+连接 URL + /mcp
+    ↓
+从服务器读取工具
+    ↓
+只保留配置允许的工具
+    ↓
+跳过与现有工具同名的工具
+    ↓
+加上认证处理后返回
+"""
+
 async def load_mcp_tools(
     config: RunnableConfig,
     existing_tool_names: set[str],
@@ -527,7 +552,7 @@ async def load_mcp_tools(
 ##########################
 # Tool Utils
 ##########################
-
+# get_search_tool() 根据搜索选项返回对应工具。比如选择 Tavily 就加入 Tavily 搜索工具；选择 NONE 就不会加入搜索工具。
 async def get_search_tool(search_api: SearchAPI):
     """Configure and return search tools based on the specified API provider.
     
@@ -565,22 +590,26 @@ async def get_search_tool(search_api: SearchAPI):
         
     # Default fallback for unknown search API types
     return []
-    
+
+# 根据当前配置组装 Researcher 可以使用的工具清单。它只负责“准备工具”，不在这里执行搜索或调用工具。
 async def get_all_tools(config: RunnableConfig):
     """Assemble complete toolkit including research, search, and MCP tools.
-    
+    固定工具：ResearchComplete、think_tool  
+    搜索工具：由 search_api 配置决定  
+    MCP 工具：由 MCP 配置决定，可能没有  
     Args:
         config: Runtime configuration specifying search API and MCP settings
         
     Returns:
         List of all configured and available tools for research operations
     """
-    # Start with core research tools
+    # Start with core research tools  先放入固定工具
     tools = [tool(ResearchComplete), think_tool]
     
-    # Add configured search tools
+    # Add configured search tools  读取本次运行配置
     configurable = Configuration.from_runnable_config(config)
     search_api = SearchAPI(get_config_value(configurable.search_api))
+    # 按配置获取搜索工具并加入清单
     search_tools = await get_search_tool(search_api)
     tools.extend(search_tools)
     
@@ -590,7 +619,7 @@ async def get_all_tools(config: RunnableConfig):
         for tool in tools
     }
     
-    # Add MCP tools if configured
+    # Add MCP tools if configured   加载可选的 MCP 工具
     mcp_tools = await load_mcp_tools(config, existing_tool_names)
     tools.extend(mcp_tools)
     
@@ -845,6 +874,15 @@ def get_model_token_limit(model_string):
     # Model not found in lookup table
     return None
 
+# 不是按 token 数精确裁剪，而是从后往前找到最近一条 AIMessage，删除它以及它后面的所有消息。
+"""
+Q:为什么要最近一轮？不该最久一次吗？
+A：如果目标是尽量保留最新研究结果，删最旧的研究轮次可能更合适。但这个函数采用的是另一种简单策略：删掉最近一条 AI 消息及其后面的内容，保留之前的对话前缀。
+这样做有两个可能的好处：
+保留最初的研究主题，让模型还知道当前在研究什么。
+按完整消息边界截断：如果删除一条 AI 工具调用消息，也同时删除它之后的工具结果，避免留下没有对应调用的结果消息。
+
+"""
 def remove_up_to_last_ai_message(messages: list[MessageLikeRepresentation]) -> list[MessageLikeRepresentation]:
     """Truncate message history by removing up to the last AI message.
     

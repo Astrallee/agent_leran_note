@@ -52,12 +52,13 @@ class ResearchQuestion(BaseModel):
 # State Definitions
 ###################
 
+# 旧状态值 + 节点返回的新值 → reducer 决定更新后的状态值
 def override_reducer(current_value, new_value):
     """Reducer function that allows overriding values in state."""
     if isinstance(new_value, dict) and new_value.get("type") == "override":
-        return new_value.get("value", new_value)
+        return new_value.get("value", new_value) # 直接用 value 替换旧值
     else:
-        return operator.add(current_value, new_value)
+        return operator.add(current_value, new_value) # 用 operator.add 把旧值和新值相加
     
 class AgentInputState(MessagesState):
     """InputState is only 'messages'."""
