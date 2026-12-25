@@ -476,7 +476,7 @@ async def load_mcp_tools(
     existing_tool_names: set[str],
 ) -> list[BaseTool]:
     """Load and configure MCP (Model Context Protocol) tools with authentication.
-    
+     MCP 工具不是代码里预先写死的列表，而是运行时从服务器加载。配置结构见 MCPConfig。MCP 工具被加入 get_all_tools 返回的清单后，Researcher 就能像调用搜索工具一样选择它。
     Args:
         config: Runtime configuration containing MCP server details
         existing_tool_names: Set of tool names already in use to avoid conflicts

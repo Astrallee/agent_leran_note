@@ -64,10 +64,17 @@ AgentState：主图状态继承了 MessagesState   ：
     raw_notes: Annotated[list[str], override_reducer] = []
     notes: Annotated[list[str], override_reducer] = []
     final_report: str
+主图的 messages 继承自 MessagesState，使用 LangGraph 的消息归并规则。
+
 
 在  clarify_with_user  这个节点：  
 增加了： 
     -  messages  // 主对话字段记录用户和主 Agent 之间的消息
+    
+
+supervisor_messages、notes、raw_notes 使用 override_reducer：
+普通列表更新会追加；
+收到 {"type": "override", "value": ...} 则整体替换。
 """
 async def clarify_with_user(state: AgentState, config: RunnableConfig) -> Command[Literal["write_research_brief", "__end__"]]:
     """
