@@ -1,1 +1,7 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*.log
+/gpt-researcher-main/outputs/
+
 /gpt-researcher-main/.env
