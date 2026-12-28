@@ -17,11 +17,6 @@ if str(BACKEND_DIR) not in sys.path:
 @pytest.fixture()
 def app_module(tmp_path, monkeypatch):
     monkeypatch.setenv("REPORT_STORE_PATH", str(tmp_path / "reports.json"))
-    # Avoid StaticFiles path errors if frontend layout differs in CI
-    frontend = REPO_ROOT / "frontend"
-    if not frontend.exists():
-        (tmp_path / "frontend" / "static").mkdir(parents=True)
-        monkeypatch.chdir(tmp_path)
 
     # Import app module fresh enough to use ReportStore path env
     if "server.app" in sys.modules:

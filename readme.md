@@ -52,7 +52,7 @@
 
 
 ## 引用
-下述项目文档 仅供学习资料参考学习，没有更改功能代码，版权署名等归原作者所有。
+下述项目文档 仅供学习资料参考学习，没有更改功能代码，但做了删减。版权署名等归原作者所有。
 整体Agent学习框架路线参考(https://github.com/datawhalechina/Agent-Learning-Hub)
 
 在Agent涉及到RAG部分学习框架参考（https://datawhalechina.github.io/all-in-rag/#/chapter1/01_RAG_intro）

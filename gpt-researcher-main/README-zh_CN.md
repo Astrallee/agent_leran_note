@@ -82,7 +82,6 @@ npx skills add assafelovic/gpt-researcher
 - 📜 生成超过 2,000 字的详细报告。
 - 🌐 汇总 20 多个网络资源，形成客观结论。
 - 🎯 通过 [Jev](https://docs.gptr.dev/docs/gpt-researcher/gptr/context-filter) 进行智能上下文过滤，默认无需 API 密钥或 embeddings。
-- 🖥️ 提供轻量（HTML/CSS/JS）与生产级（NextJS + Tailwind）两种前端。
 - 🔍 支持 JavaScript 渲染的网页抓取。
 - 📂 在整个研究过程中维护记忆与上下文。
 - 📄 将报告导出为 PDF、Word 等格式。
@@ -127,14 +126,14 @@ npx skills add assafelovic/gpt-researcher
     export OPENAI_BASE_URL={Your custom API base URL here}
     ```
 
-4. 安装依赖并启动服务器：
+4. 安装依赖并启动命令行研究程序：
 
     ```bash
     pip install -r requirements.txt
-    python -m uvicorn main:app --reload
+    python cli.py
     ```
 
-访问 [http://localhost:8000](http://localhost:8000) 即可开始。
+按终端提示输入研究问题，报告会打印在终端并保存到 `outputs/`。默认使用 `research_report`；也可以用 `python cli.py "研究主题" --report_type research_report` 直接传入问题。
 
 其他安装方式（如 Poetry 或虚拟环境）请参阅[快速开始页面](https://docs.gptr.dev/docs/gpt-researcher/getting-started)。
 
@@ -267,11 +266,9 @@ docker-compose up --build
 docker compose up --build
 ```
 
-> **步骤 4** - 默认情况下（如果你没有修改 docker-compose 文件），此流程将启动 2 个进程：
- - 运行在 localhost:8000 的 Python 服务器<br>
- - 运行在 localhost:3000 的 React 应用<br>
+> **步骤 4** - 后端 API 默认运行在 localhost:8000。
 
-在任何浏览器访问 localhost:3000，开始研究吧！
+命令行交互模式可在项目目录运行 `python cli.py`，按提示输入问题并在终端查看报告。
 
 
 ## 📄 基于本地文档的研究
@@ -284,9 +281,7 @@ docker compose up --build
 export DOC_PATH="./my-docs"
 ```
 
-步骤 2： 
- - 如果你运行的是 localhost:8000 上的前端应用，只需在 "Report Source" 下拉选项中选择 "My Documents"。
- - 如果你通过 [PIP 包](https://docs.tavily.com/guides/gpt-researcher/gpt-researcher#pip-package)运行 GPT Researcher，在实例化 `GPTResearcher` 类时将 `report_source` 参数设为 "local"（[代码示例见此](https://docs.gptr.dev/docs/gpt-researcher/context/tailored-research)）。
+步骤 2：通过 API 请求设置 `"report_source": "local"`，或在实例化 `GPTResearcher` 时将 `report_source` 参数设为 `"local"`（[代码示例见此](https://docs.gptr.dev/docs/gpt-researcher/context/tailored-research)）。
 
 
 ## 🤖 MCP 服务器
@@ -326,20 +321,9 @@ GPT Researcher 支持 **LangSmith** 以增强链路追踪和可观测性，特�
    ```
 2. 正常运行研究任务。所有基于 LangGraph 的智能体交互将自动被追踪，并可在您的 LangSmith 控制台中查看可视化结果。
 
-## 🖥️ 前端应用
+## 后端 API
 
-GPT Researcher 现已提供增强版前端，改善用户体验并简化研究流程。前端提供：
-
-- 直观的研究查询输入界面
-- 研究任务实时进度跟踪
-- 研究结果的交互式展示
-- 可自定义设置，打造个性化研究体验
-
-提供两种部署方式：
-1. 由 FastAPI 提供服务的轻量静态前端
-2. 功能丰富的 NextJS 应用
-
-详细的设置说明与前端功能信息请参阅[文档页面](https://docs.gptr.dev/docs/gpt-researcher/frontend/introduction)。
+本学习副本仅保留后端 API 和 CLI，不包含 Web 前端。日常研究可直接使用 `python cli.py`；FastAPI 的 `/docs` 是自动生成的 API 调试页，不是磁盘上的文档目录，也不是 CLI 的前提。
 
 ## 🚀 贡献
 我们非常欢迎贡献！如果你有兴趣，请查看[贡献指南](https://github.com/assafelovic/gpt-researcher/blob/master/CONTRIBUTING.md)。

@@ -129,14 +129,14 @@ See the [Documentation](https://docs.gptr.dev/docs/gpt-researcher/getting-starte
     export OPENAI_BASE_URL={Your custom API base URL here}
     ```
 
-4. Install dependencies and start the server:
+4. Install dependencies and start the interactive CLI:
 
     ```bash
     pip install -r requirements.txt
-    python -m uvicorn main:app --reload
+    python cli.py
     ```
 
-Visit [http://localhost:8000](http://localhost:8000) to start.
+Enter a research question when prompted. The report is printed in the terminal and saved under `outputs/`. You can also pass a query directly, for example `python cli.py "Research topic" --report_type research_report`.
 
 For other setups (e.g., Poetry or virtual environments), check the [Getting Started page](https://docs.gptr.dev/docs/gpt-researcher/getting-started).
 
@@ -269,11 +269,7 @@ If that doesn't work, try running it without the dash:
 docker compose up --build
 ```
 
-> **Step 4** - By default, if you haven't uncommented anything in your docker-compose file, this flow will start 2 processes:
- - the Python server running on localhost:8000<br>
- - the React app running on localhost:3000<br>
-
-Visit localhost:3000 on any browser and enjoy researching!
+> **Step 4** - The backend API runs on localhost:8000; the web frontend is not included in this learning copy.
 
 
 ## 📄 Research on Local Documents
@@ -286,9 +282,7 @@ Step 1: Add the env variable `DOC_PATH` pointing to the folder where your docume
 export DOC_PATH="./my-docs"
 ```
 
-Step 2: 
- - If you're running the frontend app on localhost:8000, simply select "My Documents" from the "Report Source" Dropdown Options.
- - If you're running GPT Researcher with the [PIP package](https://docs.tavily.com/guides/gpt-researcher/gpt-researcher#pip-package), pass the `report_source` argument as "local" when you instantiate the `GPTResearcher` class [code sample here](https://docs.gptr.dev/docs/gpt-researcher/context/tailored-research).
+Step 2: Set `"report_source": "local"` in an API request, or pass `report_source="local"` when instantiating `GPTResearcher` with the [PIP package](https://docs.tavily.com/guides/gpt-researcher/gpt-researcher#pip-package) ([code sample](https://docs.gptr.dev/docs/gpt-researcher/context/tailored-research)).
 
 
 ## 🤖 MCP Server
@@ -328,20 +322,9 @@ To enable tracing:
    ```
 2. Run your research tasks as usual. All LangGraph-based agent interactions will be automatically traced and visualized in your LangSmith dashboard.
 
-## 🖥️ Frontend Applications
+## Backend API
 
-GPT-Researcher now features an enhanced frontend to improve the user experience and streamline the research process. The frontend offers:
-
-- An intuitive interface for inputting research queries
-- Real-time progress tracking of research tasks
-- Interactive display of research findings
-- Customizable settings for tailored research experiences
-
-Two deployment options are available:
-1. A lightweight static frontend served by FastAPI
-2. A feature-rich NextJS application for advanced functionality
-
-For detailed setup instructions and more information about the frontend features, please visit our [documentation page](https://docs.gptr.dev/docs/gpt-researcher/frontend/introduction).
+This learning copy contains the backend API and CLI without the web frontend. For terminal interaction, run `python cli.py`; FastAPI's `/docs` route is an automatically generated API debugging page, not a local documentation directory or a requirement for CLI use.
 
 ## 🚀 Contributing
 We welcome contributions! See the [contributing guide](https://github.com/assafelovic/gpt-researcher/blob/main/CONTRIBUTING.md) to get started.

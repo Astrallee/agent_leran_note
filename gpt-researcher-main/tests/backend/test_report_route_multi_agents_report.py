@@ -8,9 +8,27 @@ character into the DOCX/PDF and returned an empty report body.
 
 import asyncio
 
+from fastapi.testclient import TestClient
+
 from backend.server import app as app_module
 
 REPORT = "## Findings\n\nParagraph one.\n\nParagraph two.\n"
+
+
+def test_api_root_and_docs_work_without_frontend():
+    with TestClient(app_module.app) as client:
+        response = client.get("/")
+        docs_response = client.get("/docs")
+
+    assert response.json() == {
+        "service": "GPT Researcher API",
+        "docs": "/docs",
+        "research_endpoint": "/report/",
+    }
+    assert docs_response.status_code == 200
+    assert not {"/site", "/static"} & {
+        route.path for route in app_module.app.routes
+    }
 
 
 class FakeResearcher:

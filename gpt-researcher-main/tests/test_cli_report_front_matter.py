@@ -48,9 +48,10 @@ def pdf_renderer(monkeypatch):
     return rendered
 
 
-async def run_cli(*flags):
+async def run_cli(*flags, show_report=False):
     await cli.main(
-        cli.cli.parse_args(["Solar storage", "--report_type", "research_report", *flags])
+        cli.cli.parse_args(["Solar storage", "--report_type", "research_report", *flags]),
+        show_report=show_report,
     )
 
 
@@ -82,3 +83,10 @@ async def test_pdf_renders_the_report_without_the_front_matter(
     await run_cli("--no-docx")
 
     assert pdf_renderer == [REPORT]
+
+
+@pytest.mark.asyncio
+async def test_interactive_mode_prints_the_report(offline_cli, capsys):
+    await run_cli("--no-pdf", "--no-docx", show_report=True)
+
+    assert REPORT in capsys.readouterr().out

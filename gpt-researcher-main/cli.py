@@ -4,6 +4,7 @@ Provides a command line interface for the GPTResearcher class.
 Usage:
 
 ```shell
+python cli.py
 python cli.py "<query>" --report_type <report_type> --tone <tone> --query_domains <foo.com,bar.com>
 ```
 
@@ -41,7 +42,9 @@ cli.add_argument(
     # Position 0 argument
     "query",
     type=str,
-    help="The query to conduct research on.")
+    nargs="?",
+    default=None,
+    help="The query to conduct research on. If omitted, the CLI prompts for it.")
 
 # =====================================
 # Arg: Report Type
@@ -67,7 +70,7 @@ cli.add_argument(
     ),
     # Deserialize ReportType as a List of strings:
     choices=choices,
-    required=True)
+    default=ReportType.ResearchReport.value)
 
 # =====================================
 # Arg: Tone
@@ -267,7 +270,14 @@ def _resolve_unique_path(output_dir: Path, stem: str, ext: str = ".md") -> Path:
 # Main
 # =============================================================================
 
-async def main(args):
+def _prompt_for_query() -> str:
+    query = input("请输入研究问题（留空取消）：").strip()
+    if not query:
+        cli.error("研究问题不能为空。")
+    return query
+
+
+async def main(args: argparse.Namespace, *, show_report: bool = False) -> None:
     """
     Conduct research on the given query, generate the report, and write
     it as a markdown file to the output directory.
@@ -364,7 +374,16 @@ async def main(args):
         except Exception as e:
             print(f"Warning: DOCX generation failed: {e}")
 
+    if show_report:
+        print("\n" + "=" * 80)
+        print("研究报告")
+        print("=" * 80)
+        print(report)
+
 if __name__ == "__main__":
     load_dotenv()
     args = cli.parse_args()
-    asyncio.run(main(args))
+    show_report = args.query is None
+    if show_report:
+        args.query = _prompt_for_query()
+    asyncio.run(main(args, show_report=show_report))
