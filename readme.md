@@ -1,62 +1,143 @@
-# Agent 工程学习与实践
+# Gap 期学习日记
 
-本项目记录从学习 Agent 工程到独立实现一个资料研究助手的过程。
+记录 Gap 期在 Agent 工程、资料研究与 RAG 方面的阶段性学习成果，便于回顾这段时间具体做了什么、学到了什么，以及后续仍需要推进的内容。
 
-## 学习目标
+## 核心学习观：从写代码转向架构设计
 
-以 Open Deep Research 作为开源案例，学习 Agent 的架构设计、工作流编排、状态管理、工具调用、并发研究和报告生成；随后将这些知识应用到课后实践项目 DataSearchAssistant。
+> **代码怎么写其实不太重要，架构设计能力才是我们最应该掌握的。**
 
-## 项目结构
+在 AI 时代，代码实现本身越来越容易获得帮助；更重要的是能否把问题拆清楚、把系统设计正确。因此，学习的重点不是记住某个参数、函数或目录，而是掌握**架构设计能力**：理解系统为什么这样分层、每个组件负责什么、数据和状态如何流动，以及失败时系统如何处理。代码仍然要读、要写，但它是验证设计和交付系统的手段，不是学习的终点。
 
-- `open_deep_research-main/`：Open Deep Research 开源源码及围绕它整理的学习资料。源码用于研究真实项目的架构和实现；学习路线、项目侦察和学习笔记用于记录阅读过程与核心结论。
-- `DataSearchAssistant/`：课后实践项目，用于规划并逐步实现自己的资料研究助手。
-- `DataSearchAssistant/pic/`：资料研究助手学习文档中的配图资源。
+阅读一个项目时，始终围绕一条完整链路追问：
 
-## Open Deep Research 学习状态
+- 用户从哪里进入，系统对外提供什么输入和输出？
+- 谁负责接收请求、编排流程、维护状态？组件之间如何协作？
+- 数据经过哪些阶段，关键阶段的输入、输出和边界是什么？
+- 哪些地方调用模型、检索器或外部工具？它们失败时如何恢复或暴露错误？
+- 最终结果如何校验、保存、返回，并被观测和评估？
 
-已完成对 `open_deep_research-main/` 的整体学习，覆盖项目侦察、核心执行链、状态与并发、工程支撑模块、历史方案对比和项目复盘。
+学习的验收标准是：合上代码后，能在一张纸上画出入口、核心组件、状态/数据流、关键分支和出口；还能解释设计取舍，并据此从零搭出一个合理的最小系统。代码和参数仍要读，但只在它们能解释架构决策或验证行为时深入，不把逐行记忆当成目标。
 
-### 已掌握的主要内容
+## 1. Gap 期学习目标
 
-- 使用 LangGraph 组织 Main Graph、Supervisor 子图和 Researcher 子图。
-- 理解澄清、研究简报、任务分派、并行研究、结果压缩和最终报告生成的完整数据流。
+- 深入理解资料研究类 Agent 的完整工作流。
+- 学习 LangGraph、Agent 编排、状态管理、工具调用与并发研究。
+- 通过项目实践，把已有的 RAG 和 Agent 全链路理解落到工程实现中。
+- 阅读并对比多个开源资料研究项目，建立独立设计和复现项目的能力。
+- 最终能够独立实现或调整一个资料研究助手。
+- 重点积累工程实践中的问题定位、技术选型、异常处理和系统优化经验。
+
+## 2. 当前学习进度
+
+### 已完成：Open Deep Research
+
+已完成对 `open_deep_research-main/` 的整体学习，主要内容包括：
+
+- 梳理项目目录、入口、模块职责和一次请求的完整执行链。
+- 理解 Main Graph、Supervisor 子图和 Researcher 子图的职责与协作方式。
+- 理解澄清、研究简报、任务分派、并行研究、结果压缩和报告生成流程。
 - 理解 `State`、`MessagesState`、`Reducer` 与主图、子图之间的状态传递。
-- 理解 Supervisor 如何规划研究、并发启动 Researcher，以及如何汇总研究笔记。
 - 理解搜索工具、MCP、模型配置、迭代上限、异常重试和最终报告容错。
-- 理解 LangGraph Server 的启动入口、认证与资源访问控制。
-- 理解 Deep Research Bench 等评估脚本及报告质量评估方式。
-- 能区分当前主实现与 `src/legacy/` 中的工作流、旧版多 Agent 实现。
+- 理解 LangGraph Server 的启动入口、认证和资源访问控制。
+- 对比主实现与 `src/legacy/` 中的旧版工作流，梳理项目演进思路。
 
-### 学习文档导航
+阶段产出：
 
-- [学习路线](open_deep_research-main/学习路线.md)：学习阶段、任务清单与复盘方法。
-- [项目侦察](open_deep_research-main/项目结构.md)：目录结构、模块职责、入口和一次请求的执行链。
-- [学习笔记](open_deep_research-main/学习笔记.md)：LangGraph、状态流、核心节点与关键实现记录。
-- [中文项目说明](open_deep_research-main/README_CH.md)：Open Deep Research 的配置、评估与部署说明。
-- [实践项目路线](DataSearchAssistant/学习路线.md)：资料研究助手的学习和实现阶段。
+- 完成项目侦察、核心执行链和状态管理分析。
+- 能够从整体架构到关键节点解释 Open Deep Research 的运行过程。
+- 能够说明它的并发研究、上下文压缩和报告生成设计。
 
-## 学习与实践路径
+### 正在进行：GPT Researcher
 
-1. **认识开源项目**：梳理目录、入口、模块职责和完整请求执行链。
-2. **深入核心实现**：沿着工作流研究状态、Supervisor、Researcher、工具调用和报告生成。
-3. **理解工程支撑**：研究配置、搜索与 MCP、异常处理、评估和部署。
-4. **独立完成实践项目**：在 DataSearchAssistant 中自行设计并实现资料研究助手，逐步完善搜索、筛选、总结和引用能力。
-5. **复盘与验证**：不看源码复述整体架构和执行过程，并说明关键设计取舍。
+正在阅读和分析 `gpt-researcher-main/`，重点关注：
 
-## 最终目标
+- 调研任务如何拆解为子问题和研究计划。
+- 网页搜索、抓取、内容筛选和报告生成之间如何衔接。
+- 多智能体或多阶段工作流如何组织。
+- 引用来源、上下文去重、结果聚合和报告质量如何处理。
+- 与 Open Deep Research 在架构、状态管理、并发方式和工程实现上的异同。
+- 项目可以复用到资料研究助手中的模块与设计。
 
-不仅能看懂一个 Agent 项目，还能把需求转化为模块设计和执行流程，并独立实现一个具备资料搜索、分析与引用输出能力的研究助手。
+当前目标：
 
-下一阶段从“理解项目”进入“独立实现”：在 `DataSearchAssistant/` 中设计最小可用版本，再逐步补充并发搜索、上下文管理、状态持久化、异常重试、引用校验和质量评估。
+- 梳理 GPT Researcher 的整体结构和核心调用链。
+- 从源码角度理解每个阶段的输入、输出和中间状态。
+- 汇总成可对比、可复用的资料研究 Agent 设计笔记。
 
+### 正在深化：通过项目实践强化 RAG 与 Agent 工程能力
 
+对 RAG 全链路和 Agent 的基本概念已有整体认识，目前缺少的是在真实项目中的落地和工程积累。正在通过阅读源码、复现流程和实践项目，把理论理解转化为可验证的工程能力，重点关注：
 
-## 引用
-下述项目文档 仅供学习资料参考学习，没有更改功能代码，但做了删减。版权署名等归原作者所有。
-整体Agent学习框架路线参考(https://github.com/datawhalechina/Agent-Learning-Hub)
+- 文档加载、解析、清洗和分块在实际输入中的边界问题。
+- 向量检索、关键词检索和混合检索的选型与效果差异。
+- Embedding、索引构建、召回和重排在工程中如何组织。
+- 检索结果、模型上下文和长任务状态如何管理。
+- 多轮检索、查询改写、检索压缩和上下文限制下的实际取舍。
+- 引用来源、异常重试、容错降级和可观测性的工程实现。
+- RAG 链路与 Agent 工作流之间如何正确衔接，而不是孤立堆叠组件。
+- 通过效果评估和问题复盘，验证和修正原有理解。
 
-在Agent涉及到RAG部分学习框架参考（https://datawhalechina.github.io/all-in-rag/#/chapter1/01_RAG_intro）
+## 3. 能力沉淀
 
-DataSearchAssistant：（https://github.com/langchain-ai/open_deep_research）
+目前已经形成的能力：
 
-gpt-researcher ：（https://github.com/assafelovic/gpt-researcher）
+- 能够快速侦察一个开源 Agent 项目的目录结构和执行链。
+- 能区分开源项目中的状态、节点、子图、工具和模型配置。
+- 能理解资料研究类 Agent 从用户问题到最终报告的主流程。
+- 能区分 Agent、RAG、Skill 和普通工作流的不同边界。
+- 能从项目源码中提取架构、数据流和工程设计取舍。
+
+正在强化的能力：
+
+- 将检索链路与 Agent 工作流完整串联。
+- 从实际问题出发设计任务拆解、检索、筛选和汇总流程。
+- 对比不同资料研究项目中的实现差异并选择合适方案。
+- 通过评估数据定位检索、上下文和报告生成中的问题。
+- 独立实现并持续迭代 DataSearchAssistant。
+
+## 4. 实践项目方向
+
+### DataSearchAssistant
+
+目标是实现一个资料研究助手：接收研究主题，完成资料搜索、筛选、检索、总结和引用输出。
+
+后续推进：
+
+- 设计最小可用研究链路。
+- 完成资料输入、检索、上下文构建和报告生成。
+- 接入并发搜索与去重逻辑。
+- 增加引用校验、异常重试和可观测性。
+- 补充质量评估，持续优化检索召回和报告质量。
+
+## 5. 后续记录格式
+
+后续更新时按阶段维护，不按每天拆分。每个阶段建议包含：
+
+- 学习对象：项目、技术或知识模块。
+- 阶段目标：准备解决什么问题。
+- 完成内容：实际读了什么、跑了什么、实现了什么。
+- 核心收获：形成了哪些可复用的理解或能力。
+- 遇到的问题：卡住的概念、实现或工程问题。
+- 下一步：准备继续深入的方向。
+
+## 学习资料导航
+
+- [Open Deep Research 学习路线](open_deep_research-main/学习路线.md)
+- [Open Deep Research 项目结构](open_deep_research-main/项目结构.md)
+- [Open Deep Research 学习笔记](open_deep_research-main/学习笔记.md)
+- [GPT Researcher 项目说明](gpt-researcher-main/README-zh_CN.md)
+- [GPT Researcher 英文说明](gpt-researcher-main/README.md)
+- [GPT Researcher 学习路线](gpt-researcher-main/学习路线.md)
+- [GPT Researcher 项目结构](gpt-researcher-main/项目结构.md)
+- [DataSearchAssistant 实践路线](DataSearchAssistant/学习路线.md)
+- [通用学习笔记](学习笔记.md)
+- [学习参考资料](学习参考.md)
+
+## 参考资料
+
+以下项目文档仅作为学习参考，未修改原项目功能代码；部分内容可能经过删减整理，版权归原作者所有。
+
+- [Agent-Learning-Hub](https://github.com/datawhalechina/Agent-Learning-Hub)
+- [All in RAG](https://datawhalechina.github.io/all-in-rag/#/chapter1/01_RAG_intro)
+- [Open Deep Research](https://github.com/langchain-ai/open_deep_research)
+- [GPT Researcher](https://github.com/assafelovic/gpt-researcher)

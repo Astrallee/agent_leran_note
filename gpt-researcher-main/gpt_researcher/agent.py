@@ -47,8 +47,8 @@ class GPTResearcher:
     report generation using LLMs.
 
     Attributes:
-        query: The research query or question.
-        report_type: Type of report to generate.
+        query: The research query or question.	**研究什么？**用户的问题
+        report_type: Type of report to generate.要走哪种研究/报告流程？
         cfg: Configuration object.
         context: Accumulated research context.
         research_costs: Total accumulated API costs.
@@ -58,14 +58,14 @@ class GPTResearcher:
     def __init__(
         self,
         query: str,
-        report_type: str = ReportType.ResearchReport.value,
+        report_type: str = ReportType.ResearchReport.value,#要走哪种研究/报告流程？
         report_format: str = "markdown",
-        report_source: str = ReportSource.Web.value,
-        tone: Tone = Tone.Objective,
+        report_source: str = ReportSource.Web.value,#**从哪里获取资料？**例如网页或本地资料
+        tone: Tone = Tone.Objective,#**报告用什么语气写？**比如客观、正式
         source_urls: list[str] | None = None,
         document_urls: list[str] | None = None,
         complement_source_urls: bool = False,
-        query_domains: list[str] | None = None,
+        query_domains: list[str] | None = None,#搜索时是否限制域名？
         documents=None,
         vector_store=None,
         vector_store_filter=None,
@@ -89,62 +89,60 @@ class GPTResearcher:
         **kwargs
     ):
         """
-        Initialize a GPT Researcher instance.
-        
-        Args:
-            query (str): The research query or question.
-            report_type (str): Type of report to generate.
-            report_format (str): Format of the report (markdown, pdf, etc).
-            report_source (str): Source of information for the report (web, local, etc).
-            tone (Tone): Tone of the report.
-            source_urls (list[str], optional): List of specific URLs to use as sources.
-            document_urls (list[str], optional): List of document URLs to use as sources.
-            complement_source_urls (bool): Whether to complement source URLs with web search.
-            query_domains (list[str], optional): List of domains to restrict search to.
-            documents: Document objects for LangChain integration.
-            vector_store: Vector store for document retrieval.
-            vector_store_filter: Filter for vector store queries.
-            config_path: Path to configuration file.
-            websocket: WebSocket for streaming output.
-            agent: Pre-defined agent type.
-            role: Pre-defined agent role.
-            parent_query: Parent query for subtopic reports.
-            subtopics: List of subtopics to research.
-            visited_urls: Set of already visited URLs.
-            verbose (bool): Whether to output verbose logs.
-            context: Pre-loaded research context.
-            headers (dict, optional): Additional headers for requests and configuration.
-            max_subtopics (int, optional): Maximum number of subtopics to
-                generate for a detailed report. Applied to this instance's
-                config, which is what the subtopic prompt reads. Defaults to
-                the MAX_SUBTOPICS config value.
-            log_handler: Handler for logging events.
-            prompt_family: Family of prompts to use.
-            mcp_configs (list[dict], optional): List of MCP server configurations.
-                Each dictionary can contain:
-                - name (str): Name of the MCP server
-                - command (str): Command to start the server
-                - args (list[str]): Arguments for the server command
-                - tool_name (str): Specific tool to use on the MCP server
-                - env (dict): Environment variables for the server
-                - connection_url (str): URL for WebSocket or HTTP connection
-                - connection_type (str): Connection type (stdio, websocket, http)
-                - connection_token (str): Authentication token for remote connections
-                
-                Example:
-                ```python
+        初始化一个 GPT Researcher 实例。
+
+        参数：
+            query (str)：研究查询或问题。
+            report_type (str)：要生成的报告类型。
+            report_format (str)：报告格式，例如 markdown、pdf 等。
+            report_source (str)：信息来源，例如 web、local 等。
+            tone (Tone)：报告语气。
+            source_urls (list[str], optional)：指定用作资料来源的 URL 列表。
+            document_urls (list[str], optional)：文档 URL 列表。
+            complement_source_urls (bool)：是否通过网页搜索补充指定的来源 URL。
+            query_domains (list[str], optional)：限制搜索范围的域名列表。
+            documents：用于 LangChain 集成的文档对象。
+            vector_store：用于检索文档的向量存储。
+            vector_store_filter：向量存储查询的过滤条件。
+            config_path：配置文件路径。
+            websocket：用于流式输出的 WebSocket。
+            agent：预先指定的 agent 类型。
+            role：预先指定的 agent 角色。
+            parent_query：子主题报告所对应的父级查询。
+            subtopics：要研究的子主题列表。
+            visited_urls：已访问过的 URL 集合。
+            verbose (bool)：是否输出详细日志。
+            context：预先加载的研究上下文。
+            headers (dict, optional)：请求和配置所需的额外请求头。
+            max_subtopics (int, optional)：详细报告最多生成的子主题数。
+                此值会应用到当前实例的配置中，供子主题提示词使用；
+                默认使用 MAX_SUBTOPICS 配置值。
+            log_handler：日志事件处理器。
+            prompt_family：要使用的提示词系列。
+            mcp_configs (list[dict], optional)：MCP 服务器配置列表。
+                每项可以包含：
+                - name (str)：名称。
+                - command (str)：启动服务器的命令。
+                - args (list[str])：传给命令的参数。
+                - tool_name (str)：要使用的 MCP 工具名称。
+                - env (dict)：环境变量。
+                - connection_url (str)：WebSocket 或 HTTP 连接地址。
+                - connection_type (str)：连接类型，例如 stdio、websocket、http。
+                - connection_token (str)：远程连接的认证令牌。
+
+                示例：
                 mcp_configs=[{
                     "command": "python",
                     "args": ["my_mcp_server.py"],
                     "name": "search"
                 }]
-                ```
-            mcp_strategy (str, optional): MCP execution strategy. Options:
-                - "fast" (default): Run MCP once with original query for best performance
-                - "deep": Run MCP for all sub-queries for maximum thoroughness  
-                - "disabled": Skip MCP entirely, use only web retrievers
-            research_observer: Optional callable or object with an ``on_event``
-                method. Observer failures never interrupt research.
+
+            mcp_strategy (str, optional)：MCP 执行策略，可选：
+                - "fast"（默认）：仅用原始问题调用一次 MCP，速度较快。
+                - "deep"：对所有子问题都调用 MCP，研究更充分。
+                - "disabled"：完全跳过 MCP，只使用网页检索器。
+            research_observer：可选的回调函数，或带有 on_event 方法的对象。
+                Observer 出错不会中断研究流程。
         """
         self.kwargs = kwargs
         self.query = query
@@ -205,16 +203,23 @@ class GPTResearcher:
         self.kwargs.pop('encoding', None)  # Remove encoding from kwargs to avoid passing it to LLM calls
 
         # Initialize components
+        # ResearchConductor 协调研究流程，例如规划、检索并收集研究上下文
         self.research_conductor: ResearchConductor = ResearchConductor(self)
+        # ReportGenerator 根据研究上下文组织并生成报告
         self.report_generator: ReportGenerator = ReportGenerator(self)
+        # ContextManager  管理、检索或压缩研究上下文
         self.context_manager: ContextManager = ContextManager(self)
+        # BrowserManager  抓取网页内容；初始化时还会创建抓取用的 worker pool
         self.scraper_manager: BrowserManager = BrowserManager(self)
+        # SourceCurator  对资料来源进行筛选和整理
         self.source_curator: SourceCurator = SourceCurator(self)
+        # DeepResearchSkill  仅当报告类型是 deep_research 时创建
         self.deep_researcher: Optional[DeepResearchSkill] = None
         if report_type == ReportType.DeepResearch.value:
             self.deep_researcher = DeepResearchSkill(self)
 
         # Initialize image generator (optional - only if configured)
+        # ImageGenerator   初始化图片生成组件；是否实际生成图片，要看后续是否启用
         self.image_generator: Optional[ImageGenerator] = ImageGenerator(self)
         self.available_images: list = []  # Pre-generated images ready for embedding
         self._research_id: str = ""  # Unique ID for this research session
@@ -377,11 +382,12 @@ class GPTResearcher:
         agent selection, web searching, and context gathering.
 
         Args:
-            on_progress: Optional callback for progress updates during deep research.
+            on_progress 是可选参数，返回研究上下文。普通报告流程调用时没有传这个参数。
 
         Returns:
             The accumulated research context.
         """
+        # 记录开始事件调用 _log_event(...)，记录问题、报告类型、当前 agent 和 role。这是状态记录，不是资料搜索。
         await self._log_event("research", step="start", details={
             "query": self.query,
             "report_type": self.report_type,
@@ -390,10 +396,13 @@ class GPTResearcher:
         })
 
         # Handle deep research separately
+        # 检查深度研究分支：若类型为 deep，就转去 _handle_deep_research() 并提前返回。
         if self.report_type == ReportType.DeepResearch.value and self.deep_researcher:
             self._current_step = "deep_research"
             return await self._handle_deep_research(on_progress)
-
+        # 默认普通类型是 research_report，所以会继续走下面的普通流程。
+        
+        # 选择 agent 和 role：如果两者有一个尚未设置，就调用 choose_agent(...)，传入问题、配置、父问题、成本回调等，并保存选择结果
         if not (self.agent and self.role):
             self._current_step = "agent_selection"
             await self._log_event("action", action="choose_agent")
@@ -419,6 +428,7 @@ class GPTResearcher:
             "role": self.role
         })
         self._current_step = "research"
+        # 委托研究：
         self.context = await self.research_conductor.conduct_research()
 
         await self._log_event("research", step="research_completed", details={

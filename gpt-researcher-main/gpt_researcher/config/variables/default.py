@@ -5,9 +5,13 @@ DEFAULT_CONFIG: BaseConfig = {
     "EMBEDDING": "openai:text-embedding-3-small",
     "SIMILARITY_THRESHOLD": 0.42,
     "CONTEXT_FILTER": "auto",  # auto | jev | keyword | embeddings | none; auto = jev with TYPESAFE_API_KEY, else keyword
-    "FAST_LLM": "openai:gpt-5.4-mini",
-    "SMART_LLM": "openai:gpt-6-sol",  # Has support for long responses (2k+ words).
-    "STRATEGIC_LLM": "openai:gpt-5.4",  # Reasoning model used for planning; tune REASONING_EFFORT for speed vs. depth.
+    # "FAST_LLM": "openai:gpt-5.4-mini",
+    # "SMART_LLM": "openai:gpt-6-sol",  # Has support for long responses (2k+ words).
+    # "STRATEGIC_LLM": "openai:gpt-5.4",  # Reasoning model used for planning; tune REASONING_EFFORT for speed vs. depth.
+    "FAST_LLM": "openai:gemma-4-26b-a4b-it-free",
+    "SMART_LLM": "openai:gemma-4-26b-a4b-it-free",  
+    "STRATEGIC_LLM": "openai:gemma-4-26b-a4b-it-free",  
+
     # Output token limits. For reasoning models (the default gpt-5.x family)
     # these map to max_completion_tokens, which also covers reasoning tokens -
     # hence the generous headroom on top of the visible output.

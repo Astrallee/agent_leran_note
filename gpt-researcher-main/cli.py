@@ -7,7 +7,7 @@ Usage:
 python cli.py
 python cli.py "<query>" --report_type <report_type> --tone <tone> --query_domains <foo.com,bar.com>
 ```
-
+命令行入口：负责接收终端参数、询问研究问题，并把研究结果保存成文件。
 """
 import argparse
 import asyncio
@@ -27,27 +27,33 @@ from gpt_researcher.utils.llm import create_chat_completion
 
 # =============================================================================
 # CLI
+# description：显示在帮助信息中的程序说明。
+# formatter_class=RawTextHelpFormatter：帮助文本格式化方式，允许保留说明中的换行。
 # =============================================================================
-
+# 创建一个命令行参数解析器
 cli = argparse.ArgumentParser(
     description="Generate a research report.",
     # Enables the use of newlines in the help message
     formatter_class=RawTextHelpFormatter)
 
 # =====================================
-# Arg: Query
+# 命令行参数Arg: Query
+# 位置参数，不需要写 --   ，没有默认值
+# 研究问题。省略时，程序之后会提示你输入。
 # =====================================
-
+# 用 cli.add_argument(...) 告诉它支持哪些参数、默认值和限制。
 cli.add_argument(
     # Position 0 argument
     "query",
     type=str,
-    nargs="?",
+    nargs="?",# 参数可以不提供，也可以提供一个值
     default=None,
     help="The query to conduct research on. If omitted, the CLI prompts for it.")
 
 # =====================================
 # Arg: Report Type
+# 选项参数  默认 research_report  报告类型；可选值来自 ReportType
+# 其中 detailed_report 会走专门的详细报告流程
 # =====================================
 
 choices = [report_type.value for report_type in ReportType]
@@ -63,7 +69,7 @@ report_type_descriptions = {
 }
 
 cli.add_argument(
-    "--report_type",
+    "--report_type", 
     type=str,
     help="The type of report to generate. Options:\n" + "\n".join(
         f"  {choice}: {report_type_descriptions[choice]}" for choice in choices
@@ -74,6 +80,8 @@ cli.add_argument(
 
 # =====================================
 # Arg: Tone
+# 选项参数   objective
+# 报告语气，例如 formal、analytical、humorous。
 # =====================================
 
 cli.add_argument(
@@ -88,6 +96,8 @@ cli.add_argument(
 
 # =====================================
 # Arg: Encoding
+# 选项参数 utf-8
+# 	传给研究对象的文本编码设置。
 # =====================================
 
 cli.add_argument(
@@ -99,6 +109,8 @@ cli.add_argument(
 
 # =====================================
 # Arg: Query Domains
+# domains	选项参数  空字符串
+# 指定搜索域名，多个域名用逗号分隔。
 # =====================================
 
 cli.add_argument(
@@ -110,6 +122,8 @@ cli.add_argument(
 
 # =====================================
 # Arg: Report Source
+# 选项参数  web   
+# 选择资料来源，例如网页、本地资料或向量库。
 # =====================================
 
 cli.add_argument(
@@ -123,6 +137,8 @@ cli.add_argument(
 
 # =====================================
 # Arg: Output Format Flags
+# 开关参数  默认关闭 
+# 写上它就跳过 PDF/ DOCX
 # =====================================
 
 cli.add_argument(
@@ -146,6 +162,7 @@ _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _MAX_FILENAME_STEM_LENGTH = 60
 
 
+# 清除文件名中不适合的字符、处理空格，并限制文件名长度。
 def _sanitize_filename(name: str, max_len: int = _MAX_FILENAME_STEM_LENGTH) -> str:
     """Turn an arbitrary string into a safe filename stem.
 
@@ -163,6 +180,7 @@ def _sanitize_filename(name: str, max_len: int = _MAX_FILENAME_STEM_LENGTH) -> s
     return cleaned or "untitled"
 
 
+# 让模型根据问题和报告生成简短标题；失败时退回使用原问题
 async def _generate_task_title(
     query: str,
     report: str,
@@ -210,6 +228,7 @@ async def _generate_task_title(
         return query
 
 
+# 生成 Markdown 文件开头的 YAML 元数据，如问题、报告类型、时间、来源数量和费用。
 def _build_frontmatter(
     task_id: str,
     title: str,
@@ -249,6 +268,7 @@ def _build_frontmatter(
     return "\n".join(lines)
 
 
+# 如果目标文件名已经存在，就加上 _2、_3 等后缀，避免覆盖旧文件。
 def _resolve_unique_path(output_dir: Path, stem: str, ext: str = ".md") -> Path:
     """Return ``output_dir/stem.ext``, suffixing ``_2``, ``_3``... on collisions."""
     candidate = output_dir / f"{stem}{ext}"
@@ -282,6 +302,8 @@ async def main(args: argparse.Namespace, *, show_report: bool = False) -> None:
     Conduct research on the given query, generate the report, and write
     it as a markdown file to the output directory.
     """
+    # 将逗号分隔的 query_domains 拆成列表，并把语气字符串转换成项目使用的 Tone 值。
+    
     query_domains = args.query_domains.split(",") if args.query_domains else []
 
     # Convert the simple keyword to the full Tone enum value
@@ -304,12 +326,12 @@ async def main(args: argparse.Namespace, *, show_report: bool = False) -> None:
     }
 
     researcher: GPTResearcher | None = None
-
+    # 选择报告流程
     if args.report_type == 'detailed_report':
         detailed_report = DetailedReport(
             query=args.query,
-            query_domains=query_domains,
-            report_type="research_report",
+            query_domains=query_domains, # 
+            report_type="research_report", 
             report_source=args.report_source,
             tone=tone_map[args.tone],
         )
@@ -319,18 +341,29 @@ async def main(args: argparse.Namespace, *, show_report: bool = False) -> None:
         # surface sources_count / total_cost and reuse the fast LLM for the title.
         researcher = getattr(detailed_report, "gpt_researcher", None)
     else:
+        # 创建并初始化一个 GPTResearcher 对象 
         researcher = GPTResearcher(
             query=args.query,
-            query_domains=query_domains,
-            report_type=args.report_type,
-            report_source=args.report_source,
+            query_domains=query_domains,#搜索时可选的域名限制条件，例如指定只搜某些网站。
+            report_type=args.report_type,# research_report、resource_report、outline_report、custom_report、detailed_report、subtopic_report、deep。默认 research_report。这些值来自 ReportType。
+            report_source=args.report_source,#  选择资料来源类型，例如 web、local、hybrid。
             tone=tone_map[args.tone],
             encoding=args.encoding
         )
+        """
+        负责推进研究流程，将 ResearchConductor 返回的研究上下文保存到 researcher.context。
+        CLI: await researcher.conduct_research()
+        │ researcher 是 GPTResearcher 实例
+        ▼
+GPTResearcher.conduct_research()
+        │
+        └─ await self.research_conductor.conduct_research()
+             └─ 这是 ResearchConductor 的方法
+        
+        """
+        await researcher.conduct_research() # 收集研究上下文
 
-        await researcher.conduct_research()
-
-        report = await researcher.write_report()
+        report = await researcher.write_report()#生成报告字符串
 
     # ------------------------------------------------------------------
     # Write the report: LLM-generated title -> safe filename stem,
@@ -381,9 +414,10 @@ async def main(args: argparse.Namespace, *, show_report: bool = False) -> None:
         print(report)
 
 if __name__ == "__main__":
-    load_dotenv()
-    args = cli.parse_args()
+    load_dotenv()#读取项目的 .env 文件
+    args = cli.parse_args()# 读取用户启动程序时输入的命令行内容
     show_report = args.query is None
+    # 如果没有在命令里提供问题，就通过 _prompt_for_query() 交互询问
     if show_report:
         args.query = _prompt_for_query()
     asyncio.run(main(args, show_report=show_report))
